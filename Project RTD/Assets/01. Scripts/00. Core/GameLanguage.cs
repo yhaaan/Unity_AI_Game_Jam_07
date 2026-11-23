@@ -28,7 +28,11 @@ namespace ProjectRTD.Core
         {
             get
             {
-                if (current < 0) current = Mathf.Clamp(PlayerPrefs.GetInt(Key, (int)SystemDefault()), 0, Count - 1);
+                if (current < 0)
+                {
+                    current = Mathf.Clamp(PlayerPrefs.GetInt(Key, (int)SystemDefault()), 0, Count - 1);
+                    if (!Supported((Language)current)) current = (int)Language.English;
+                }
                 return (Language)current;
             }
             set
@@ -54,7 +58,17 @@ namespace ProjectRTD.Core
             _ => "中文"
         };
 
-        public static void Step(int direction) => Current = (Language)(((int)Current + direction + Count) % Count);
+        public static void Step(int direction)
+        {
+            int next = (int)Current;
+            do next = (next + direction + Count) % Count; while (!Supported((Language)next));
+            Current = (Language)next;
+        }
+
+        // Japanese and Chinese glyphs come from the player's system fonts, which a browser build cannot read:
+        // on WebGL only the languages the game font itself covers are offered.
+        public static bool Supported(Language language) =>
+            language is Language.Korean or Language.English || Application.platform != RuntimePlatform.WebGLPlayer;
 
         private static Language SystemDefault() => Application.systemLanguage switch
         {
