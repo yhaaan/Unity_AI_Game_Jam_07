@@ -4,7 +4,7 @@ namespace ProjectRTD.Gameplay
 {
     // Hovering security drone: patrols left-right, sweeping a searchlight cone down to the floor. If the player is
     // inside the cone with a clear line of sight (cover blocks it), the siren goes red, the cone locks onto the player
-    // and the drone fires an aimed three-shot burst. Break line of sight or get out of the cone to shake it off.
+    // and the drone fires an aimed burst of one or two shots. Break line of sight or get out of the cone to shake it off.
     [DisallowMultipleComponent]
     public sealed class DroneSentry : MonoBehaviour
     {
@@ -15,7 +15,8 @@ namespace ProjectRTD.Gameplay
         [SerializeField, Range(0f, 45f)] private float sweep = 22f;
         [SerializeField, Min(0.1f)] private float sweepSpeed = 1.1f;
         [SerializeField, Min(0f)] private float lockOnDelay = 0.4f;
-        [SerializeField, Min(1)] private int burst = 3;
+        // Shots per burst, picked at random each time (was a fixed three, which was too hard to dodge).
+        [SerializeField, Min(1)] private int burstMin = 1, burstMax = 2;
         [SerializeField, Min(0.05f)] private float burstGap = 0.2f, cooldown = 1.4f;
         [SerializeField] private LayerMask sightBlockers = Physics2D.DefaultRaycastLayers;
 
@@ -79,7 +80,12 @@ namespace ProjectRTD.Gameplay
                 // Lock the cone on the player and open fire.
                 var to = target - eye;
                 aimAngle = Mathf.MoveTowards(aimAngle, Mathf.Clamp(Vector2.SignedAngle(Vector2.down, to), -60f, 60f), 240f * Time.deltaTime);
-                if (seen && Time.time >= nextBurst) { StartCoroutine(Burst(player)); nextBurst = Time.time + burst * burstGap + cooldown; }
+                if (seen && Time.time >= nextBurst)
+                {
+                    int shots = Random.Range(burstMin, Mathf.Max(burstMin, burstMax) + 1);
+                    StartCoroutine(Burst(player, shots));
+                    nextBurst = Time.time + shots * burstGap + cooldown;
+                }
             }
             else if (!paused)
             {
@@ -94,9 +100,9 @@ namespace ProjectRTD.Gameplay
             UpdateBeam();
         }
 
-        System.Collections.IEnumerator Burst(Transform player)
+        System.Collections.IEnumerator Burst(Transform player, int shots)
         {
-            for (int i = 0; i < burst; i++)
+            for (int i = 0; i < shots; i++)
             {
                 if (!player || !alert) yield break;
                 Vector2 muzzle = (Vector2)transform.position + Vector2.down * 0.35f;

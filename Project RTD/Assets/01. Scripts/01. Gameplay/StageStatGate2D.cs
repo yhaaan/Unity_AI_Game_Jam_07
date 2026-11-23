@@ -137,7 +137,7 @@ namespace ProjectRTD.Gameplay
             var go = new GameObject("Too Tall");
             go.transform.position = new Vector3(player.center.x, player.max.y + 0.35f, 0f);
             var text = go.AddComponent<TextMeshPro>();
-            text.text = "키가 너무 커요!";
+            text.text = Core.GameLanguage.T("키가 너무 커요!");
             text.fontSize = 3.2f;
             text.alignment = TextAlignmentOptions.Center;
             text.color = Blocked;

@@ -169,7 +169,7 @@ namespace ProjectRTD.Gameplay
             text.rectTransform.pivot = align == TextAlignmentOptions.Center ? new Vector2(0.5f, 0.5f) : new Vector2(0f, 0.5f);
             text.rectTransform.sizeDelta = size;
             text.transform.localPosition = align == TextAlignmentOptions.Center ? new Vector3(position.x + size.x * 0.5f, position.y, 0f) : (Vector3)position;
-            text.text = content;
+            Core.GameLanguage.Bind(text, content);
             text.alignment = align;
             text.enableAutoSizing = true;
             text.fontSizeMin = 0.8f;

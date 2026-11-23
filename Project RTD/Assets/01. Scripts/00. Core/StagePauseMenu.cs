@@ -4,7 +4,7 @@ using static ProjectRTD.Core.MenuArtView;
 
 namespace ProjectRTD.Core
 {
-    // Esc opens PAUSED (resume / restart / settings / quit); SETTINGS holds music and effects volume.
+    // Esc opens PAUSED (resume / restart / settings / quit); SETTINGS holds music and effects volume and the language.
     public sealed class StagePauseMenu : MonoBehaviour
     {
         // UV regions of pause.png (panel on the left, title and buttons stacked on the right).
@@ -76,8 +76,9 @@ namespace ProjectRTD.Core
 
             settingsPage = Page(art, "Settings");
             Cropped(settingsPage, art.settings, "Settings title", SettingsTitleUv, -.02f,.66f,1.04f,.24f);
-            VolumeRow(settingsPage, art, "Music volume", .42f, () => GameVolume.Music, v => GameVolume.Music = v);
-            VolumeRow(settingsPage, art, "Effects volume", .16f, () => GameVolume.Effects, v => GameVolume.Effects = v);
+            VolumeRow(settingsPage, art, "Music volume", .46f, () => GameVolume.Music, v => GameVolume.Music = v);
+            VolumeRow(settingsPage, art, "Effects volume", .27f, () => GameVolume.Effects, v => GameVolume.Effects = v);
+            LanguageRow(settingsPage, .09f);
 
             modal.gameObject.SetActive(false);
         }
@@ -156,6 +157,53 @@ namespace ProjectRTD.Core
             }
         }
 
+
+        // "언어   ◀  한국어  ▶": the arrows (or a click on the name) step through the languages.
+        private static void LanguageRow(RectTransform page, float y)
+        {
+            var row = Box(page, "Language", .06f,y,.88f,.13f);
+            var caption = RowText(row, "Caption", 0,0,.30f,1, TMPro.TextAlignmentOptions.MidlineLeft);
+            GameLanguage.Bind(caption, "언어");
+            var name = RowText(row, "Name", .44f,0,.42f,1, TMPro.TextAlignmentOptions.Center);
+            name.color = new Color(1f, .784f, .078f);
+            void Show() => name.text = GameLanguage.NativeName(GameLanguage.Current);
+            void Step(int direction)
+            {
+                SoundManager.Play(Sfx.Confirm);
+                GameLanguage.Step(direction);
+                Show();
+            }
+            RowButton(RowText(row, "Previous", .32f,0,.12f,1, TMPro.TextAlignmentOptions.Center), "◀", () => Step(-1));
+            RowButton(RowText(row, "Next", .86f,0,.12f,1, TMPro.TextAlignmentOptions.Center), "▶", () => Step(1));
+            RowButton(name, null, () => Step(1));
+            Show();
+        }
+
+        private static TMPro.TextMeshProUGUI RowText(Transform parent, string name, float x,float y,float w,float h, TMPro.TextAlignmentOptions align)
+        {
+            var label = Box(parent, name, x,y,w,h).gameObject.AddComponent<TMPro.TextMeshProUGUI>();
+            label.alignment = align;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 14;
+            label.fontSizeMax = 46;
+            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            label.color = Color.white;
+            label.raycastTarget = false;
+            var shadow = label.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = Color.black;
+            return label;
+        }
+
+        private static void RowButton(TMPro.TextMeshProUGUI label, string glyph, UnityEngine.Events.UnityAction click)
+        {
+            if (glyph != null) label.text = glyph;
+            label.raycastTarget = true;
+            label.gameObject.AddComponent<HoverPop>();
+            var button = label.gameObject.AddComponent<Button>();
+            button.targetGraphic = label;
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(click);
+        }
 
         private void Update()
         {

@@ -14,6 +14,8 @@ namespace ChimeraGroove.Ending
     public class EndingCreditsPlayer : MonoBehaviour
     {
         public const string Root = "EndingCredits";
+        /// <summary>Set by the game to show role names ("팀명", "아트") in the player language; null leaves them as written.</summary>
+        public static Func<string, string> Translate;
         static readonly string[] CutNames = { "01-breakout", "02-the-look", "03-team-up", "04-dust-cloud", "05-whose-feet",
             "06-left-foot", "07-hay-crash", "08-duck-tracks", "09-sneak-away", "10-home", "11-goodnight" };
 
@@ -166,7 +168,7 @@ namespace ChimeraGroove.Ending
             if (txt.lines != null)
                 foreach (var l in txt.lines)
                 {
-                    rows.Add(((l.role ?? "").ToUpperInvariant(), 30f, roleColor, FontStyles.Bold, 52f));
+                    rows.Add(((Translate?.Invoke(l.role ?? "") ?? l.role ?? "").ToUpperInvariant(), 30f, roleColor, FontStyles.Bold, 52f));
                     rows.Add((l.name ?? "", 52f, ink, FontStyles.Bold, 92f));
                 }
             float total = 0f; foreach (var r in rows) total += r.h;

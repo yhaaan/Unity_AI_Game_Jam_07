@@ -206,8 +206,13 @@ namespace ProjectRTD.Gameplay
             bool unlockSwim = !first && s == 1 && swim == 0, unlockWing = !first && f == 1 && wing == 0;
             if (s != swim) SetAbility(swimButton, swimIcon, swimFire, s == 1, first || unlockSwim);
             if (f != wing) SetAbility(wingButton, wingIcon, wingFire, f == 1, first || unlockWing);
-            if (unlockSwim) StartCoroutine(Unlock(swimButton, swimIcon, swimFire, 0f));
-            if (unlockWing) StartCoroutine(Unlock(wingButton, wingIcon, wingFire, unlockSwim ? 0.18f : 0f));
+            // Each change bumps the ability's generation, so an unlock still in flight from an earlier reroll
+            // (it takes ~2 s) cannot pop the icon open or light its fire after the ability changed again.
+            if (s != swim) swimGen++;
+            if (f != wing) wingGen++;
+            int swimNow = swimGen, wingNow = wingGen;
+            if (unlockSwim) StartCoroutine(Unlock(swimButton, swimIcon, swimFire, 0f, () => swimGen == swimNow));
+            if (unlockWing) StartCoroutine(Unlock(wingButton, wingIcon, wingFire, unlockSwim ? 0.18f : 0f, () => wingGen == wingNow));
             power = p; jump = j; heavy = h; swim = s; wing = f;
             powerFire.Burning = p >= 3;
             jumpFire.Burning = j >= 3;
@@ -303,11 +308,14 @@ namespace ProjectRTD.Gameplay
         const int Sparks = 22;
         float screenFlash; // brief white flare on the screen edge when a spark is absorbed
 
-        IEnumerator Unlock(Image button, Image icon, Fire fire, float extraDelay)
+        int swimGen, wingGen;
+
+        IEnumerator Unlock(Image button, Image icon, Fire fire, float extraDelay, System.Func<bool> current)
         {
             var glyph = icon.transform.parent.GetComponent<CanvasGroup>();
             glyph.alpha = 0.32f; // still locked-looking until the sparks arrive
             for (float d = 0f; d < UnlockDelay + extraDelay; d += Time.unscaledDeltaTime) yield return null;
+            if (!current()) yield break; // rerolled again before the sparks even left
 
             var canvas = root.parent as RectTransform;
             var player = StageRuntime.Instance ? StageRuntime.Instance.Player : null;
@@ -351,8 +359,11 @@ namespace ProjectRTD.Gameplay
                             sparks[i].hit = true;
                             sp.rect.gameObject.SetActive(false);
                             absorbed++;
-                            StartCoroutine(Pop(button.transform, 0f, 1.08f, 1.16f));
-                            screenFlash = 1f;
+                            if (current())
+                            {
+                                StartCoroutine(Pop(button.transform, 0f, 1.08f, 1.16f));
+                                screenFlash = 1f;
+                            }
                         }
                         continue;
                     }
@@ -367,11 +378,11 @@ namespace ProjectRTD.Gameplay
                     sp.rect.localScale = Vector3.one * scale;
                     sp.halo.color = WithAlpha(sp.halo.color, (0.35f + 0.35f * swing) * (0.8f + 0.2f * Mathf.Sin(t * 30f + i)));
                 }
-                if (!opened && absorbed >= Sparks / 2) { opened = true; Opened(button, glyph, fire); }
+                if (!opened && absorbed >= Sparks / 2) { opened = true; if (current()) Opened(button, glyph, fire); }
                 if (!alive) break;
                 yield return null;
             }
-            if (!opened) Opened(button, glyph, fire);
+            if (!opened && current()) Opened(button, glyph, fire);
             foreach (var sp in sparks) if (sp.rect) Destroy(sp.rect.gameObject);
         }
 

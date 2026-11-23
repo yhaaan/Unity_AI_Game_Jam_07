@@ -294,9 +294,14 @@ namespace ProjectRTD.Gameplay
         /// <summary>Raised when the player pressed R with nothing left: sent back to the stage start with a small refill.</summary>
         public static event Action RanOutOfRolls;
 
+        /// <summary>Seconds R is ignored after a reroll, so mashing it cannot stack combine effects and HUD animations.</summary>
+        public const float RerollCooldown = 1f;
+        private float nextRerollTime;
+
         private void Reroll()
         {
             if (InDoorway || IsRespawning || AwaitingEntryRoll || Time.timeScale <= 0f) return;
+            if (Time.time < nextRerollTime) return;
             bool free = TutorialGuide.Instance;
             if (!free && RollsLeft <= 0)
             {
@@ -305,7 +310,9 @@ namespace ProjectRTD.Gameplay
                 ReturnToStart();
                 return;
             }
-            if (RollNow() && !free) RollsLeft--;
+            if (!RollNow()) return;
+            nextRerollTime = Time.time + RerollCooldown;
+            if (!free) RollsLeft--;
         }
 
         private void Update()

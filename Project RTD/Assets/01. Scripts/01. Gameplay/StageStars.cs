@@ -64,7 +64,7 @@ namespace ProjectRTD.Gameplay
                 slots[i] = Star(root, art, pos, Size, Yellow);
                 slots[i].localScale = Vector3.zero;
             }
-            var count = Label($"합성 {rolls}회", new Vector2(0f, -84f), 28f, Color.white);
+            var count = Label(Core.GameLanguage.F("합성 {0}회", rolls), new Vector2(0f, -84f), 28f, Color.white);
 
             // Title drops in.
             for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.22f)

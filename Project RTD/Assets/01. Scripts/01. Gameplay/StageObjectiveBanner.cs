@@ -150,7 +150,7 @@ namespace ProjectRTD.Gameplay
             rect.anchoredPosition = position;
             rect.sizeDelta = new Vector2(1500f, size * 1.4f);
             var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            text.text = content;
+            Core.GameLanguage.Bind(text, content);
             text.fontSize = size;
             text.alignment = TextAlignmentOptions.Center;
             text.color = Color.white;

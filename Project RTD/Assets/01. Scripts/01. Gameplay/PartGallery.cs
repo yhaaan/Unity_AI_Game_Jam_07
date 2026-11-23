@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using L = ProjectRTD.Core.GameLanguage;
 
 namespace ProjectRTD.Gameplay
 {
@@ -142,7 +143,7 @@ namespace ProjectRTD.Gameplay
             Time.timeScale = 0f;
             panel.gameObject.SetActive(true);
             transform.SetAsLastSibling(); // above the phone and the other HUD pieces
-            title.text = $"파츠 도감   <color=#FFC814>{cards.Count(c => c.known)}</color> / {cards.Count}";
+            title.text = L.F("파츠 도감   <color=#FFC814>{0}</color> / {1}", cards.Count(c => c.known), cards.Count);
             Describe();
             Layout();
         }
@@ -219,29 +220,33 @@ namespace ProjectRTD.Gameplay
             var p = c.part;
             if (c.legend != null)
             {
-                nameText.text = c.known ? $"<color=#FFC814>{c.legend}</color>  <size=60%>전설 조합</size>" : "<color=#8A8F9C>???</color>  <size=60%>전설 조합</size>";
-                statText.text = "리롤 1,000번에 한 번     점프 <color=" + Good + ">3</color>     힘 <color=" + Good + ">3</color>";
+                string combo = $"<size=60%>{L.T("전설 조합")}</size>";
+                nameText.text = c.known ? $"<color=#FFC814>{L.T(c.legend)}</color>  {combo}" : $"<color=#8A8F9C>???</color>  {combo}";
+                statText.text = L.T("리롤 1,000번에 한 번     점프 <color=" + Good + ">3</color>     힘 <color=" + Good + ">3</color>");
                 bodyText.text = c.known
-                    ? "능력: <color=#FFC814>날기 · 수영 · 과학자 통과</color>\n<color=#FFC814>T</color> " + (c.legend == "불사조"
-                        ? "화염 폭발로 주변 적을 태워요. 스테이지마다 한 번 부활!"
-                        : "브레스를 뿜어 앞의 적을 쓸어버려요.")
-                    : "<color=#8A8F9C>아주 낮은 확률로 나타나는 전설의 조합… 모든 능력을 가졌다고 해요.</color>";
+                    ? L.F("능력: <color=#FFC814>{0}</color>", string.Join(" · ", L.T("날기"), L.T("수영"), L.T("과학자 통과")))
+                        + "\n<color=#FFC814>T</color> " + L.T(c.legend == "불사조"
+                            ? "화염 폭발로 주변 적을 태워요. 스테이지마다 한 번 부활!"
+                            : "브레스를 뿜어 앞의 적을 쓸어버려요.")
+                    : L.T("<color=#8A8F9C>아주 낮은 확률로 나타나는 전설의 조합… 모든 능력을 가졌다고 해요.</color>");
                 return;
             }
             if (!c.known)
             {
                 nameText.text = "<color=#8A8F9C>???</color>";
-                statText.text = $"{SlotName(p.Slot)}";
-                bodyText.text = "<color=#8A8F9C>아직 얻지 못한 파츠예요. R로 조합을 바꿔 찾아보세요!</color>";
+                statText.text = L.T(SlotName(p.Slot));
+                bodyText.text = L.T("<color=#8A8F9C>아직 얻지 못한 파츠예요. R로 조합을 바꿔 찾아보세요!</color>");
                 return;
             }
-            nameText.text = string.IsNullOrWhiteSpace(p.DisplayName) ? $"{p.Animal} {SlotName(p.Slot)}" : p.DisplayName;
-            statText.text = $"{SlotName(p.Slot)}     무게 <color={Good}>{Signed(p.WeightDelta)}</color>"
-                + (p.Slot == PartSlot.Body ? "" : $"     키 <color={Good}>{Signed(p.HeightDelta)}</color>");
-            var skills = p.EffectIds.Select(SkillName).Where(s => s != null).ToArray();
-            string text = !string.IsNullOrWhiteSpace(p.Description) ? p.Description
-                : p.WeightDelta < 0 ? "가벼워서 점프가 높아져요." : p.WeightDelta >= 2 ? "묵직해서 힘이 세져요." : "균형 잡힌 파츠예요.";
-            bodyText.text = skills.Length > 0 ? $"능력: <color=#FFC814>{string.Join(" · ", skills)}</color>\n{text}" : text;
+            // The sheet name is Korean ("오리 머리"); other languages build the name from the animal and the slot.
+            nameText.text = L.Current == Core.Language.Korean && !string.IsNullOrWhiteSpace(p.DisplayName) ? p.DisplayName
+                : L.F("{0} {1}", L.T(PlayerPartComic.AnimalName(p.Animal)), L.T(SlotName(p.Slot)));
+            statText.text = $"{L.T(SlotName(p.Slot))}     {L.T("무게")} <color={Good}>{Signed(p.WeightDelta)}</color>"
+                + (p.Slot == PartSlot.Body ? "" : $"     {L.T("키")} <color={Good}>{Signed(p.HeightDelta)}</color>");
+            var skills = p.EffectIds.Select(SkillName).Where(s => s != null).Select(L.T).ToArray();
+            string text = !string.IsNullOrWhiteSpace(p.Description) ? L.T(p.Description)
+                : L.T(p.WeightDelta < 0 ? "가벼워서 점프가 높아져요." : p.WeightDelta >= 2 ? "묵직해서 힘이 세져요." : "균형 잡힌 파츠예요.");
+            bodyText.text = skills.Length > 0 ? L.F("능력: <color=#FFC814>{0}</color>", string.Join(" · ", skills)) + "\n" + text : text;
         }
 
         // Full-width plus: the display font's own "+" glyph is unreadable, this one comes from the Korean fallback.
@@ -275,8 +280,8 @@ namespace ProjectRTD.Gameplay
             dim.anchorMin = Vector2.zero; dim.anchorMax = Vector2.one; dim.offsetMin = dim.offsetMax = Vector2.zero;
 
             title = Text("Title", panel, new Vector2(0f, 330f), new Vector2(900f, 60f), 40f, TextAlignmentOptions.Center);
-            Text("Hint", panel, new Vector2(0f, -400f), new Vector2(900f, 34f), 20f, TextAlignmentOptions.Center).text =
-                "<color=#FFFFFF99>A / D  또는  ← →  이동        TAB  닫기</color>";
+            L.Bind(Text("Hint", panel, new Vector2(0f, -400f), new Vector2(900f, 34f), 20f, TextAlignmentOptions.Center),
+                "<color=#FFFFFF99>A / D  또는  ← →  이동        TAB  닫기</color>");
 
             var rail = new GameObject("Rail", typeof(RectTransform)).GetComponent<RectTransform>();
             rail.SetParent(panel, false);

@@ -179,7 +179,9 @@ namespace ProjectRTD.Gameplay
             text.transform.SetParent(root, false);
             text.transform.localPosition = new Vector3(0f, bandY, 0f);
             text.rectTransform.sizeDelta = new Vector2(PanelW * 1.2f, BandH);
-            text.text = part ? $"{legend ?? AnimalName(part.Animal)} {SlotName(part.Slot)}!" : "?";
+            text.text = part
+                ? Core.GameLanguage.F("{0} {1}!", Core.GameLanguage.T(legend ?? AnimalName(part.Animal)), Core.GameLanguage.T(SlotName(part.Slot)))
+                : "?";
             text.alignment = TextAlignmentOptions.Center;
             text.enableAutoSizing = true;
             text.fontSizeMin = 1f;
@@ -331,7 +333,7 @@ namespace ProjectRTD.Gameplay
             return material;
         }
 
-        static string AnimalName(PartAnimal animal) => animal switch
+        internal static string AnimalName(PartAnimal animal) => animal switch
         {
             PartAnimal.Rabbit => "토끼",
             PartAnimal.Bear => "곰",

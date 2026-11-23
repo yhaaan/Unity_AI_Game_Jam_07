@@ -172,8 +172,8 @@ namespace ProjectRTD.Gameplay
             frame.SetAsLastSibling();
             frame.gameObject.SetActive(true);
 
-            calloutText.text = step.text;
-            hint.text = index < Steps.Length - 1 ? $"{index + 1}/{Steps.Length}   SPACE ▶   TAB 건너뛰기" : $"{index + 1}/{Steps.Length}   SPACE  시작!";
+            calloutText.text = Core.GameLanguage.T(step.text);
+            hint.text = Core.GameLanguage.F(index < Steps.Length - 1 ? "{0}/{1}   SPACE ▶   TAB 건너뛰기" : "{0}/{1}   SPACE  시작!", index + 1, Steps.Length);
             PlaceCallout(target, step.focus);
             StartCoroutine(Pop(callout));
         }
